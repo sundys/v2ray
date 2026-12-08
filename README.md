@@ -87,6 +87,59 @@ vasmad
 *   [购买VPS捐赠](https://www.v2ray-agent.com/categories/vps)
 *   [通过虚拟币向我捐赠](https://www.v2ray-agent.com/1679123834836)
 
+## 本 fork 的定制与上游同步
+
+本仓库是 v2ray-agent 的 fork，在保持上游功能的前提下做了本地化定制。安装与使用方式与上游一致，见上文「快速开始」。
+
+### 分支约定
+
+| 分支 | 内容 | 说明 |
+| --- | --- | --- |
+| `master` | 上游代码 + 一个定制提交 | 发布分支，安装脚本与伪装站模板由此提供 |
+| `upstream-master` | 纯上游代码 | 上游镜像，零定制，用于比对差异与跟进 |
+
+`master` 保持线性历史：跟进上游时只在上游最新提交之上叠加一个「应用定制」提交，不使用合并提交。
+
+### 定制点
+
+所有脚本定制均以 `# fork-lock` 注释标记，可用 `grep -n 'fork-lock' install.sh` 快速定位：
+
+*   伪装站菜单 1-9 标题改为与 `fodder/blog/unable/html1-9.zip` 对应的分类（weather、music、tech…）
+*   移除主菜单「推广区 / Promotion area」广告段
+*   nginx 伪装站目录改为 `/var/www/html/`
+*   伪装站模板、脚本自更新、`sing-box.json` 的下载地址及项目链接指向本 fork
+*   `fodder/blog/unable/html1-9.zip` 替换为本项目定制模板
+
+### 跟进上游更新
+
+```bash
+# 1. 拉取上游最新代码
+git fetch upstream
+
+# 2. 更新纯上游镜像分支
+git switch upstream-master
+git merge --ff-only upstream/master
+git push origin upstream-master
+
+# 3. 把上游更新并入发布分支
+git switch master
+git merge upstream-master
+
+# 4. 上游覆盖了定制时，重放定制
+bash fork-patch.sh
+
+# 5. 校验并发布
+bash -n install.sh
+git push origin master
+```
+
+`fork-patch.sh` 是幂等的：重复执行结果一致，只处理确有变化的文件；改动前保留 `.forkpatch.bak` 备份，并对 shell 脚本做 `bash -n` 语法校验。定制已全部就位时输出「无需改动」。
+
+### 版本标签
+
+*   `v3.5.x`：指向 `master` 上对应的发布提交
+*   `upstream-v3.5.x`：上游原始标签存档，避免与上游同名标签冲突
+
 ## 许可证
 
 本项根据 [AGPL-3.0 许可证](LICENSE) 授权.
