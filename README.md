@@ -121,9 +121,15 @@ git switch upstream-master
 git merge --ff-only upstream/master
 git push origin upstream-master
 
-# 3. 把上游更新并入发布分支
+# 3. 把上游更新并入发布分支（rebase，保持线性历史，不产生合并提交）
 git switch master
-git merge upstream-master
+git rebase upstream-master
+
+# 3.1 若出现冲突：冲突文件先取上游版本，再重放定制
+git checkout --ours install.sh shell/install_en.sh
+bash fork-patch.sh
+git add install.sh shell/install_en.sh
+git rebase --continue
 
 # 4. 上游覆盖了定制时，重放定制
 bash fork-patch.sh
@@ -132,6 +138,8 @@ bash fork-patch.sh
 bash -n install.sh
 git push origin master
 ```
+
+注意：rebase 过程中 `--ours` 指上游侧（当前基底），`--theirs` 指本仓库的定制提交，冲突时务必取 `--ours` 再重放定制，否则会丢掉上游更新。
 
 `fork-patch.sh` 是幂等的：重复执行结果一致，只处理确有变化的文件；改动前保留 `.forkpatch.bak` 备份，并对 shell 脚本做 `bash -n` 语法校验。定制已全部就位时输出「无需改动」。
 
